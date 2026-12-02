@@ -1,6 +1,47 @@
 # 版本演进
 
-各平台当前的正式版见 [首页下载表](README.md#下载与版本)。0.4.8 是首次在 GitHub 发布安装包，以下也保留早期本地开发与验收记录。
+选择平台查看主要版本。当前安装包见[首页下载表](README.md#下载与版本)。
+
+[Mac · CommandV](#commandv) · [Windows · CtrlV](#ctrlv) · [iPhone · CommandC](#commandc) · [Android · CtrlC](#ctrlc)
+
+## CommandV
+
+Mac 接收端。收到后在目标应用按 **Command+V** 粘贴。
+
+- **1.0.0** 为 Apple 芯片和 Intel Mac 分别提供原生 ZIP，支持 macOS Ventura 13 或更新版本。扫码配对后可接收单张图片、图集和视频。[GitHub 下载](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/commandv-macos-v1.0.0)
+- **0.4.12** 预发行加入 Apple 芯片包，「我的设备」可查看手机的实际连接状态。两种芯片均通过配对、传输和剪贴板自检。[双架构记录](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/commandv-macos-v0.4.12)
+- **0.4.11** 预发行将兼容设备的图集上限提高至 99 张。在 Mac 上，超过 10 张的图集可以作为一个文件夹粘贴到 Finder。[图集更新记录](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/receivers-v0.4.11)
+- **0.4.10** 首次在 Intel Mac 上跑通从 iPhone 收图，在 2017 款 MacBook Pro 上完成配对、单图接收和跨应用粘贴。
+
+## CtrlV
+
+Windows 接收端。收到后在目标应用按 **Ctrl+V** 粘贴。
+
+- **1.0.0** 以 CtrlV 1.0.0 发布 Windows x64 安装包，沿用 0.4.13 的精简视频工具和局域网 APK 下载功能。[GitHub 下载](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/windows-v1.0.0)
+- **0.4.13** 将安装包从 198.8 MB 减至 140.7 MB，保留手机 MP4 的时长、尺寸及旋转方向检查，内置 CtrlC Android 1.0.0。[安装包瘦身记录](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/windows-v0.4.13)
+- **0.4.11–0.4.12** 预发行先支持最多 99 张图片按序粘贴，随后改为显示手机的实际连接状态。[图集更新](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/receivers-v0.4.11) · [设备状态更新](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/receivers-v0.4.12)
+- **0.4.9–0.4.10** Windows 接收端定名为 CtrlV，升级保留配对、配置和缓存。0.4.10 更新了安装包内供手机下载的 CtrlC。[0.4.9](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/v0.4.9) · [0.4.10](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/v0.4.10)
+- **0.4.8** 首次在 GitHub 提供 Windows 安装包，此时已支持单图、图集和 30 秒以内的短视频。[首次公开下载](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/v0.4.8)
+
+## CommandC
+
+iPhone 发送端，通过 App Store 分发。[App Store 版本记录](https://apps.apple.com/cn/app/commandc/id6835768173)
+
+- **1.1** 打开 App 时自动连接上次配对的电脑，电脑地址变更后可重新识别。连拍与连续截屏共用 1–99 张的上限。长按灵动岛后点「查看」可返回 App，录屏中点击会结束录制并开始保存。主 App 和系统分享均支持英文。
+- **1.0** 首个 App Store 版本，支持扫码配对、拍照、连拍、相册选择和系统分享。配有灵动岛的兼容 iPhone 可跨 App 采集屏幕，查看后整组发送。
+
+## CtrlC
+
+Android 发送端，提供 arm64 APK。
+
+- **1.0.0** 首页标清相册、截屏和录屏入口，连拍显示张数，配对页将扫码置于首位。预览显示目标电脑、发送按钮和当前缩略图。沿用原安装身份和签名。[GitHub 下载](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/android-v1.0.0)
+- **0.4.13** 预发行支持打开或回到前台时自动连接上次使用的电脑。[自动重连记录](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/android-v0.4.13)
+- **0.4.9–0.4.10** 手机端短暂使用 CtrlV 名称，随后定名 CtrlC，桌面图标、分享入口和采集通知同步更新。覆盖安装可保留原配对。[0.4.9](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/v0.4.9) · [0.4.10](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/v0.4.10)
+- **0.4.8** 首次公开提供 APK。连拍途中可以单独发送相册素材、截屏或录屏，完成后继续原来的连拍。[首次公开下载](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/v0.4.8)
+
+## 按日期查阅
+
+以下记录保留各版本发布当时的功能、分发范围和验收结果。
 
 ## 2026-12-02 · CtrlV Windows 0.4.13
 
@@ -28,6 +69,8 @@
 
 - [Windows CtrlV 0.4.12](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/receivers-v0.4.12) 按实际认证连接显示手机状态，支持最多 99 张的图集。
 - [Android CtrlC 0.4.13](https://github.com/Flechazo-YQ/suishouchuan/releases/tag/android-v0.4.13) 在打开或回到前台时自动连接上次选中的电脑。新版仍可连接已配对的 0.4.10 接收端。
+
+## 早期开发与验收记录
 
 ![Windows、Android、iPhone 和 Mac 的版本迭代历史图](docs/images/version-history.png)
 
@@ -132,11 +175,11 @@
 - 成功只清理对应临时文件，其他待发组继续保留，电脑100MB规则不变。
 - 27项自动化测试通过；安装后实测相册、截图、录屏、原连拍四次独立发送及原生剪贴板。
 
-参考实测：小相册图0.3秒、截图1.3秒、17.75秒录屏4.3秒、两张连拍4.5秒。结果随设备和网络变化。0.4.8是当前GitHub推荐下载版本。
+参考实测：小相册图0.3秒、截图1.3秒、17.75秒录屏4.3秒、两张连拍4.5秒。结果随设备和网络变化。
 
-## 后续范围
+## 0.4.8 时的后续计划
 
-iPhone App与分享扩展、跨公网传输、自动粘贴、多电脑同时接收尚未实现。待发素材属于当前会话，不是永久相册或云备份。
+当时规划了 iPhone App 与分享扩展，后续由 CommandC 1.0 实现。跨公网传输、自动粘贴和多电脑同时接收未列入 0.4.8。
 
 ## 0.4.9 · 2026-11-17 · Android / Windows 改名 CtrlV
 

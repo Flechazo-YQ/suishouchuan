@@ -15,11 +15,16 @@
 
 ## 下载与版本
 
-| 平台 | 应用 | 版本 | 下载 |
-| --- | --- | --- | --- |
-| iPhone | CommandC | 1.1 | [App Store](https://apps.apple.com/cn/app/commandc/id6835768173) |
-| Android arm64 | CtrlC | 1.0.0 | [下载 APK](https://github.com/Flechazo-YQ/suishouchuan/releases/download/android-v1.0.0/CtrlC-1.0.0-android-arm64.apk) |
-| Windows x64 | CtrlV | 0.4.13 | [下载 EXE](https://github.com/Flechazo-YQ/suishouchuan/releases/download/windows-v0.4.13/CtrlV-Setup-0.4.13.exe) |
+点击应用名或版本号可查看该平台的迭代历史。
+
+| 平台 | 应用与版本 | 下载 |
+| --- | --- | --- |
+| Mac | [CommandV 1.0.0](CHANGELOG.md#commandv) | [Apple 芯片 ZIP](https://github.com/Flechazo-YQ/suishouchuan/releases/download/commandv-macos-v1.0.0/CommandV-1.0.0-macOS-arm64.zip) · [Intel 芯片 ZIP](https://github.com/Flechazo-YQ/suishouchuan/releases/download/commandv-macos-v1.0.0/CommandV-1.0.0-macOS-x64.zip) |
+| Windows x64 | [CtrlV 1.0.0](CHANGELOG.md#ctrlv) | [下载 EXE](https://github.com/Flechazo-YQ/suishouchuan/releases/download/windows-v1.0.0/CtrlV-Setup-1.0.0.exe) |
+| iPhone | [CommandC 1.1](CHANGELOG.md#commandc) | [App Store](https://apps.apple.com/cn/app/commandc/id6835768173) |
+| Android arm64 | [CtrlC 1.0.0](CHANGELOG.md#ctrlc) | [下载 APK](https://github.com/Flechazo-YQ/suishouchuan/releases/download/android-v1.0.0/CtrlC-1.0.0-android-arm64.apk) |
+
+CommandV 要求 macOS Ventura 13 或更新版本。打开苹果菜单  →「关于本机」，看到 Apple M 系列芯片就下载「Apple 芯片 ZIP」，看到 Intel 处理器就下载「Intel 芯片 ZIP」。GitHub 上的 Mac 安装包尚未经过 Apple 公证，首次打开时 macOS 可能会提示无法验证开发者。
 
 [图文使用指南](docs/USER-GUIDE.md) · [iPhone 操作说明](docs/IOS.md) · [开发与构建](docs/DEVELOPMENT.md)
 
@@ -125,7 +130,7 @@ CtrlC 支持 Android 8 或更新版本。不同厂商的权限页面可能不同
 | 素材 | 电脑剪贴板内容 | 适合放到哪里 |
 | --- | --- | --- |
 | 单拍或系统分享的单张图片 | 系统图片 | 支持图片粘贴的 AI 输入框、文档、图片编辑器 |
-| 连拍、相册、截图图集（即使只有 1 张） | 图片文件 | 支持文件粘贴的输入框或文件夹 |
+| 连拍、相册、截图图集（即使只有 1 张） | 一组图片文件。Mac 收到超过 10 张的图集时会复制一个文件夹 | 支持文件粘贴的输入框或文件夹。在 Mac 的 Finder 中按 Command+V 可保留整组 |
 | 视频 | MP4 文件 | 接受视频文件的输入框，或先另存为再使用 |
 
 **Codex 桌面端已验证一次 Ctrl+V 出现 10 张独立图片。** ChatGPT 及其他客户端能否接收图片、一次接收多少张、是否支持视频，取决于目标客户端和输入框；Word/WPS 对多文件图集的处理也可能不同。传输成功不代表所有软件都支持相同粘贴方式。
