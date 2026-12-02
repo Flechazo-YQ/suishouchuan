@@ -1,6 +1,7 @@
 module.exports = {
   appId: 'com.flechazoyq.commandv.mac',
   productName: 'CommandV',
+  extraMetadata: {productName: 'CommandV', version: '1.0.0'},
   directories: {output: '../../release/macos'},
   files: ['dist/**', 'package.json', '!node_modules/koffi/**', '!node_modules/@koromix/**'],
   extraResources: [{from: 'resources/commandv-mac', to: 'commandv-mac'}],

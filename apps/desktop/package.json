@@ -1,7 +1,7 @@
 {
   "name": "imagebridge",
   "productName": "CtrlV",
-  "version": "0.4.12",
+  "version": "1.0.0",
   "description": "手机图片直达电脑剪贴板",
   "author": "ImageBridge",
   "private": true,
@@ -39,7 +39,7 @@
     "appId": "cn.local.imagebridge",
     "productName": "CtrlV",
     "extraMetadata": {
-      "version": "0.4.13"
+      "version": "1.0.0"
     },
     "compression": "maximum",
     "directories": {

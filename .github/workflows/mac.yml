@@ -1,4 +1,4 @@
-name: CommandV Mac preview
+name: CommandV for Mac
 on:
   push:
     branches: [codex/flechazo-yq]
@@ -41,6 +41,10 @@ jobs:
           bundle=$(find "$PWD/release/macos" -name 'CommandV.app' -type d -maxdepth 3 -print -quit)
           test -n "$bundle"
           codesign --verify --deep --strict "$bundle"
+          version=$(node -p "require('./apps/desktop/electron-builder.mac.cjs').extraMetadata.version")
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Contents/Info.plist")" = "$version"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$bundle/Contents/Info.plist")" = 'CommandV'
+          test -s "$PWD/release/macos/CommandV-$version-macOS-$MAC_PACKAGE_ARCH.zip"
           test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$bundle/Contents/Info.plist")" = '13.0'
           test "$(lipo -archs "$bundle/Contents/MacOS/CommandV")" = "$MAC_MACHINE_ARCH"
           test "$(lipo -archs "$bundle/Contents/Resources/commandv-mac")" = "$MAC_MACHINE_ARCH"
@@ -57,7 +61,7 @@ jobs:
           test -f "$result"
           cat "$result"
           node -e "const r=require(process.argv[1]); if(!r.pairing || !r.transfer || !r.fileClipboard || !r.batchClipboard || !r.missingFileRejected) process.exit(1);" "$result"
-          COMMANDV_BUNDLE="$bundle" node <<'NODE'
+          COMMANDV_BUNDLE="$bundle" COMMANDV_VERSION="$version" node <<'NODE'
           const assert = require('node:assert/strict');
           const { _electron } = require('./apps/desktop/node_modules/playwright');
           async function verifyWindow() {
@@ -70,6 +74,7 @@ jobs:
               await page.getByText('等待第一张图片', {exact: true}).waitFor();
               const title = await application.evaluate(({BrowserWindow}) => BrowserWindow.getAllWindows()[0].getTitle());
               assert.equal(title, 'CommandV');
+              assert.equal(await application.evaluate(({app}) => app.getVersion()), process.env.COMMANDV_VERSION);
             } finally {await application.close();}
           }
           verifyWindow().catch(error => {process.stderr.write(String(error) + '\n'); process.exitCode = 1;});
