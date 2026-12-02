@@ -19,21 +19,18 @@ final class LaunchTests: XCTestCase {
             sleep(3)
             let picker = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             picker.name = "\(name)_02-photos"; picker.lifetime = .keepAlways; add(picker)
-            let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消", "Close", "关闭"])).firstMatch
-            if close.exists && close.isHittable { close.tap() }
-            else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.09, dy: 0.11)).tap() }
-            if !app.buttons[chinese ? "截屏 / 录屏" : "Screen Capture"].isHittable {
-                app.terminate()
-                _ = launch(["--ui-camera", "--store-artwork"], language: language, locale: region)
-            }
+            app.terminate()
+            app.launch()
             let capture = app.buttons[chinese ? "截屏 / 录屏" : "Screen Capture"]
             XCTAssertTrue(capture.waitForExistence(timeout: 6))
             capture.tap()
             let start = app.buttons[chinese ? "开始屏幕采集" : "Start Screen Capture"]
             XCTAssertTrue(start.waitForExistence(timeout: 5))
             start.tap()
-            XCTAssertTrue(app.buttons[chinese ? "停止采集" : "End Capture"].waitForExistence(timeout: 6))
+            let stop = app.buttons[chinese ? "停止采集" : "End Capture"]
+            XCTAssertTrue(stop.waitForExistence(timeout: 6))
             attach(app, "\(name)_03-screenshots")
+            stop.tap()
             app.terminate()
         }
     }
