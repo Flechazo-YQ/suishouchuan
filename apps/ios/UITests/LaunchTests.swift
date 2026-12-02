@@ -1,6 +1,22 @@
 import XCTest
 
 final class LaunchTests: XCTestCase {
+    func testStorePhotosArtwork() {
+        continueAfterFailure = false
+        for (language, region, name) in [("zh-Hans", "zh_CN", "zh-Hans"), ("en", "en_US", "en-US")] {
+            let chinese = language == "zh-Hans"
+            let app = launch(["--ui-camera", "--store-artwork", "--store-photos-preview"], language: language, locale: region)
+            let album = app.buttons[chinese ? "相册" : "Photos"]
+            XCTAssertTrue(album.waitForExistence(timeout: 15))
+            album.tap()
+            let send = app.buttons[chinese ? "确认并发送" : "Send"]
+            XCTAssertTrue(send.waitForExistence(timeout: 12))
+            XCTAssertTrue(send.isHittable)
+            attach(app, "\(name)_02-photos")
+            app.terminate()
+        }
+    }
+
     func testStoreArtwork() {
         continueAfterFailure = false
         for (language, region, name) in [("zh-Hans", "zh_CN", "zh-Hans"), ("en", "en_US", "en-US")] {

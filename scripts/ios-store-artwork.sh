@@ -7,7 +7,6 @@ device=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d
   xcrun simctl bootstatus "$device" -b
   xcrun simctl status_bar "$device" override --time '9:41' --dataNetwork wifi --wifiMode active --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
   xcrun simctl ui "$device" appearance dark
-  xcrun simctl addmedia "$device" apps/ios/App/StoreArtworkFixtures/*.jpg
 } > build/artwork-simulator.log 2>&1 &
 simulator=$!
 xcodebuild build-for-testing -project apps/ios/CommandV.xcodeproj -scheme CommandV \
@@ -18,6 +17,6 @@ xcodebuild build-for-testing -project apps/ios/CommandV.xcodeproj -scheme Comman
 wait "$simulator"
 xcodebuild test-without-building -project apps/ios/CommandV.xcodeproj -scheme CommandV \
   -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO \
-  -only-testing:CommandVUITests/LaunchTests/testStoreArtwork \
+  -only-testing:CommandVUITests/LaunchTests/testStorePhotosArtwork \
   -derivedDataPath build/DerivedData -resultBundlePath build/ios-tests.xcresult 2>&1 | tee build/ios-test.log
 xcrun xcresulttool get test-results summary --path build/ios-tests.xcresult > build/test-summary.json

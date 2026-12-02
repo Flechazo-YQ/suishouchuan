@@ -241,6 +241,17 @@ struct ContentView: View {
             }
             HStack(spacing: 8) {
                 captureTool("Photos", icon: "photo.on.rectangle.angled") {
+                    if ProcessInfo.processInfo.arguments.contains("--store-photos-preview") {
+                        let providers = [3, 4, 2].compactMap { index in
+                            Bundle.main.url(forResource: "scenic-\(index)", withExtension: "jpg")
+                                .flatMap { NSItemProvider(contentsOf: $0) }
+                        }
+                        Task {
+                            await model.importProviders(providers, separately: true)
+                            syncDraftPresentation()
+                        }
+                        return
+                    }
                     libraryKind = .all
                     showLibrary = true
                 }
