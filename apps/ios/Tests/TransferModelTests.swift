@@ -1,4 +1,5 @@
 #if canImport(CommandV)
+import Combine
 import XCTest
 import UIKit
 @testable import CommandV
@@ -13,13 +14,16 @@ import UIKit
         return try MediaImporter.cameraImage(canvas, into: XCTUnwrap(model.directory))
     }
     private func configure(_ model: TransferModel) { model.devices = [device]; model.selectedId = device.id }
+    private func connectedModel(upload: @escaping (PairedDevice, UploadPayload, UUID) async throws -> TransferResult) -> TransferModel {
+        TransferModel(loadDevices: false, hasLocalNetwork: { true }, verifyConnection: { $0.addresses.first }, upload: upload)
+    }
 
     func testAlbumAutoSendPreservesBurstFilesAndRequestId() async throws {
         var uploadedFiles: [URL] = []
-        let model = TransferModel(loadDevices: false, upload: { _, payload, id in
+        let model = connectedModel { _, payload, id in
             uploadedFiles.append(payload.file)
             return TransferResult(requestId: id.uuidString, status: "copied", error: nil)
-        })
+        }
         defer { model.cleanup() }
         configure(model)
         let first = try image(model), second = try image(model), original = try image(model)
@@ -39,11 +43,11 @@ import UIKit
 
     func testFailedAlbumRetryAndDraftSwitchKeepIndependentIds() async throws {
         var attempts: [UUID] = []
-        let model = TransferModel(loadDevices: false, upload: { _, _, id in
+        let model = connectedModel { _, _, id in
             attempts.append(id)
             if attempts.count == 1 { throw BridgeError.message("离线测试") }
             return TransferResult(requestId: id.uuidString, status: "copied", error: nil)
-        })
+        }
         defer { model.cleanup() }
         configure(model)
         let burstImage = try image(model), original = try image(model)
@@ -87,10 +91,10 @@ import UIKit
 
     func testScreenCaptureImportPreservesOriginalBurstAndWaitsForConfirmation() async throws {
         var uploads = 0
-        let model = TransferModel(loadDevices: false, upload: { _, _, id in
+        let model = connectedModel { _, _, id in
             uploads += 1
             return TransferResult(requestId: id.uuidString, status: "copied", error: nil)
-        })
+        }
         defer { model.cleanup() }
         configure(model)
         let burst = try image(model), screenOne = try image(model), screenTwo = try image(model)
@@ -129,6 +133,78 @@ import UIKit
             XCTAssertFalse(model.busy)
             XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted(), before)
         }
+    }
+
+    func testConfirmedSendWaitsForWiFiAndReceiverThenUploadsOnce() async throws {
+        var hasWiFi = false
+        var verifiedAddress: String?
+        var probes = 0
+        var attempts: [UUID] = []
+        let model = TransferModel(loadDevices: false, hasLocalNetwork: { hasWiFi }, verifyConnection: { _ in
+            probes += 1
+            return verifiedAddress
+        }, upload: { receiver, _, id in
+            XCTAssertEqual(receiver.addresses, ["192.168.1.18"])
+            attempts.append(id)
+            return TransferResult(requestId: id.uuidString, status: "copied", error: nil)
+        })
+        defer { model.cleanup() }
+        configure(model)
+        try model.appendCapture(image(model), burst: false)
+        let confirmedID = model.requestId
+        let wifiPrompt = expectation(description: "Wi-Fi reminder")
+        let computerPrompt = expectation(description: "Receiver reminder")
+        let observation = model.$sendPhase.removeDuplicates().sink { phase in
+            if phase == .waitingForWiFi { wifiPrompt.fulfill() }
+            if phase == .waitingForComputer { computerPrompt.fulfill() }
+        }
+        defer { observation.cancel() }
+        let send = Task { await model.send() }
+        defer { send.cancel() }
+        await fulfillment(of: [wifiPrompt], timeout: 1)
+        XCTAssertEqual(probes, 0)
+        XCTAssertTrue(attempts.isEmpty)
+        XCTAssertEqual(model.requestId, confirmedID)
+        hasWiFi = true
+        await fulfillment(of: [computerPrompt], timeout: 1)
+        XCTAssertTrue(attempts.isEmpty)
+        verifiedAddress = "192.168.1.18"
+        let sent = await send.value
+        XCTAssertTrue(sent)
+        XCTAssertGreaterThan(probes, 0)
+        XCTAssertEqual(attempts, [confirmedID])
+        XCTAssertNil(model.sendPhase)
+    }
+
+    func testSlowReceiverShowsPromptWithinOneSecondAndCancelPreservesDraft() async throws {
+        var sent = false
+        let model = TransferModel(loadDevices: false, hasLocalNetwork: { true }, verifyConnection: { _ in
+            try await Task.sleep(nanoseconds: 10_000_000_000)
+            return "192.168.1.2"
+        }, upload: { _, _, id in
+            sent = true
+            return TransferResult(requestId: id.uuidString, status: "copied", error: nil)
+        })
+        defer { model.cleanup() }
+        configure(model)
+        let draft = try image(model)
+        try model.appendCapture(draft, burst: false)
+        let request = model.requestId
+        let prompt = expectation(description: "Receiver status before the probe finishes")
+        let observation = model.$sendPhase.sink { if $0 == .waitingForComputer { prompt.fulfill() } }
+        defer { observation.cancel() }
+        let send = Task { await model.send() }
+        defer { send.cancel() }
+        await fulfillment(of: [prompt], timeout: 1)
+        send.cancel()
+        let result = await send.value
+        XCTAssertFalse(result)
+        XCTAssertFalse(sent)
+        XCTAssertFalse(model.busy)
+        XCTAssertNil(model.sendPhase)
+        XCTAssertEqual(model.items.map(\.id), [draft.id])
+        XCTAssertEqual(model.requestId, request)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: draft.url.path))
     }
 }
 #endif

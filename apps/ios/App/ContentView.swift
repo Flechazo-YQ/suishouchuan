@@ -55,8 +55,9 @@ struct ContentView: View {
             let selectionLimit = libraryKind == .images ? CaptureBatch.limit(captureBatchLimit) : CaptureBatch.defaultLimit
             LibraryPicker(limit: selectionLimit, kind: libraryKind) { providers in
                 showLibrary = false
-                guard !providers.isEmpty else { return }
-                Task {
+                guard !providers.isEmpty, sendTask == nil else { return }
+                sendTask = Task {
+                    defer { sendTask = nil }
                     await model.importProviders(providers, separately: true, autoSend: true, limit: selectionLimit)
                     syncDraftPresentation()
                 }
@@ -183,11 +184,19 @@ struct ContentView: View {
                 }
                 if model.busy || camera.finishing {
                     VStack(spacing: 12) {
-                        ProgressView().tint(.white)
-                        Text("Working…").font(.footnote)
-                        if let sendTask { Button("Cancel Sending", role: .cancel) { sendTask.cancel() } }
+                        if let phase = model.sendPhase, let instructions = phase.instructions {
+                            Text(phase.title).font(.headline).accessibilityIdentifier("transferConnectionStatus")
+                            Text(instructions).font(.footnote).multilineTextAlignment(.center)
+                        } else {
+                            ProgressView().tint(.white)
+                            if let phase = model.sendPhase { Text(phase.title).font(.footnote) }
+                            else { Text("Working…").font(.footnote) }
+                        }
+                        if model.sendPhase != nil, let sendTask {
+                            Button("Cancel Sending", role: .cancel) { sendTask.cancel() }
+                        }
                     }
-                        .padding(22).background(Color.black.opacity(0.75)).cornerRadius(16)
+                        .padding(22).background(Color.black.opacity(0.92)).cornerRadius(16).padding(.horizontal, 16)
                 }
                 if !model.message.isEmpty && !model.busy {
                     VStack { Spacer(); Button { model.message = ""; camera.error = "" } label: {

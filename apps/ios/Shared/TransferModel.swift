@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import Network
 import UIKit
 
 enum MaterialSource { case photo, burst, video, library, shared }
@@ -12,6 +13,30 @@ enum ComputerConnection: Equatable {
         case .checking: return String(localized: "Checking connection…")
         case .connected: return String(localized: "Connected")
         case .disconnected: return String(localized: "Disconnected")
+        }
+    }
+}
+
+enum SendPhase: Equatable {
+    case checking, waitingForWiFi, waitingForComputer, sending
+
+    var title: String {
+        switch self {
+        case .checking: return String(localized: "Checking connection…")
+        case .waitingForWiFi: return String(localized: "Wi-Fi not connected")
+        case .waitingForComputer: return String(localized: "Computer not connected")
+        case .sending: return String(localized: "Sending…")
+        }
+    }
+
+    var instructions: String? {
+        switch self {
+        case .waitingForWiFi:
+            return String(localized: "Open Control Center and join the same Wi-Fi as your computer. Sending will start automatically when the computer is reachable.")
+        case .waitingForComputer:
+            return String(localized: "Use the same Wi-Fi, open CtrlV or CommandV on your computer, and allow Local Network access. Sending will start automatically when the computer is reachable.")
+        case .checking, .sending:
+            return nil
         }
     }
 }
@@ -34,9 +59,16 @@ struct TransferDraft: Identifiable {
     @Published var failure = false
     @Published private(set) var savedDrafts: [TransferDraft] = []
     @Published private(set) var source: MaterialSource = .shared
+    @Published private(set) var sendPhase: SendPhase?
     @Published private var connections: [String: ComputerConnection] = [:]
     private let store = DeviceStore()
     private let discovery = Discovery()
+    private var discovering = false
+    private var discoveredEndpoints: [String: PairedDevice] = [:]
+    private var networkMonitors: [NWPathMonitor] = []
+    private var networkPaths: [Bool?] = [nil, nil]
+    private let networkOverride: (() -> Bool)?
+    private let verifyConnection: (PairedDevice) async throws -> String?
     private var connectionTasks: [String: Task<Void, Never>] = [:]
     private var connectionPoll: Task<Void, Never>?
     private(set) var directory: URL?
@@ -44,9 +76,18 @@ struct TransferDraft: Identifiable {
     private(set) var originalScreenRecording: URL?
     private let upload: (PairedDevice, UploadPayload, UUID) async throws -> TransferResult
     var target: PairedDevice? { devices.first { $0.id == selectedId } }
-    init(loadDevices: Bool = true, upload: @escaping (PairedDevice, UploadPayload, UUID) async throws -> TransferResult = { device, payload, id in
-        try await PinnedClient(device: device).send(payload, requestId: id)
-    }) {
+    init(
+        loadDevices: Bool = true,
+        hasLocalNetwork: (() -> Bool)? = nil,
+        verifyConnection: @escaping (PairedDevice) async throws -> String? = { device in
+            try await PinnedClient(device: device).authenticatedAddress()
+        },
+        upload: @escaping (PairedDevice, UploadPayload, UUID) async throws -> TransferResult = { device, payload, id in
+            try await PinnedClient(device: device).send(payload, requestId: id)
+        }
+    ) {
+        networkOverride = hasLocalNetwork
+        self.verifyConnection = verifyConnection
         self.upload = upload
         do { directory = try MediaImporter.directory(); if loadDevices { try reload() } } catch { report(error) }
         discovery.resolved = { [weak self] id, addresses, port in
@@ -54,21 +95,55 @@ struct TransferDraft: Identifiable {
             var candidate = device
             candidate.port = port
             candidate.addresses = addresses
+            self.discoveredEndpoints[device.id] = candidate
             self.checkConnection(device, discovered: candidate)
         }
         discovery.removed = { [weak self] id in
-            guard let self, self.connectionPoll != nil,
-                  let device = self.devices.first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) else { return }
-            self.checkConnection(device)
+            guard let self, let device = self.devices.first(where: { $0.id.caseInsensitiveCompare(id) == .orderedSame }) else { return }
+            self.discoveredEndpoints.removeValue(forKey: device.id)
+            if self.connectionPoll != nil { self.checkConnection(device) }
         }
+        if hasLocalNetwork == nil { monitorLocalNetwork() }
     }
+    deinit { networkMonitors.forEach { $0.cancel() } }
     func reload() throws {
         devices = try store.devices()
         let previous = store.selectedId
         selectedId = devices.first { $0.id == previous }?.id ?? devices.first?.id ?? ""
     }
-    func startDiscovery() { discovery.start() }
-    func stopDiscovery() { discovery.stop() }
+    func startDiscovery() { discovering = true; discovery.start() }
+    func stopDiscovery() { discovering = false; discovery.stop(); discoveredEndpoints.removeAll() }
+    private var localNetworkAvailable: Bool? {
+        if let networkOverride { return networkOverride() }
+        if networkPaths.contains(true) { return true }
+        return networkPaths.contains(nil) ? nil : false
+    }
+    private func monitorLocalNetwork() {
+        let queue = DispatchQueue(label: "CommandC.LocalNetwork")
+        for (index, interface) in [NWInterface.InterfaceType.wifi, .wiredEthernet].enumerated() {
+            let monitor = NWPathMonitor(requiredInterfaceType: interface)
+            monitor.pathUpdateHandler = { [weak self] path in
+                let available = path.status == .satisfied
+                Task { @MainActor in self?.updateLocalNetwork(index, available: available) }
+            }
+            monitor.start(queue: queue)
+            networkMonitors.append(monitor)
+        }
+    }
+    private func updateLocalNetwork(_ index: Int, available: Bool) {
+        let previous = localNetworkAvailable
+        networkPaths[index] = available
+        let current = localNetworkAvailable
+        guard previous != current else { return }
+        if current == true {
+            // Bonjour may have started before Wi-Fi joined or Local Network access was granted.
+            if discovering { discovery.stop(); discovery.start() }
+            if sendPhase == .waitingForWiFi { sendPhase = .waitingForComputer }
+        } else if current == false {
+            discoveredEndpoints.removeAll()
+            if sendPhase == .checking || sendPhase == .waitingForComputer { sendPhase = .waitingForWiFi }
+        }
+    }
     func connection(for id: String) -> ComputerConnection { connections[id] ?? .checking }
     func startConnectionMonitoring() {
         stopConnectionMonitoring()
@@ -237,15 +312,52 @@ struct TransferDraft: Identifiable {
         items.forEach { try? FileManager.default.removeItem(at: $0.url) }
         items = []; requestId = UUID(); originalScreenRecording = nil
     }
+    private func waitForReceiver(_ original: PairedDevice) async throws -> PairedDevice {
+        sendPhase = localNetworkAvailable == false ? .waitingForWiFi : .checking
+        let prompt = Task {
+            do { try await Task.sleep(nanoseconds: 750_000_000) } catch { return }
+            if sendPhase == .checking {
+                sendPhase = localNetworkAvailable == true ? .waitingForComputer : .waitingForWiFi
+            }
+        }
+        defer { prompt.cancel() }
+
+        while true {
+            try Task.checkCancellation()
+            if localNetworkAvailable == true {
+                if sendPhase == .waitingForWiFi { sendPhase = .waitingForComputer }
+                let saved = devices.first { $0.id == original.id } ?? original
+                let discovered = discoveredEndpoints[original.id]
+                var receiver = discovered ?? saved
+                var address = try await verifyConnection(receiver)
+                if address == nil, receiver != saved, localNetworkAvailable == true {
+                    receiver = saved
+                    address = try await verifyConnection(receiver)
+                }
+                try Task.checkCancellation()
+                if let address, localNetworkAvailable == true {
+                    receiver.addresses = [address]
+                    return receiver
+                }
+                sendPhase = localNetworkAvailable == true ? .waitingForComputer : .waitingForWiFi
+            } else if localNetworkAvailable == false {
+                sendPhase = .waitingForWiFi
+            }
+            try await Task.sleep(nanoseconds: 350_000_000)
+        }
+    }
     func send() async -> Bool {
-        guard !busy, let directory else { return false }
+        guard !busy, !items.isEmpty, let directory else { return false }
         guard let target else { report(BridgeError.message(String(localized: "Open CommandC and scan a QR code to pair a computer first."))); return false }
-        busy = true; failure = false; message = String(localized: "Sending to “\(target.name)”…")
-        defer { busy = false }
+        busy = true; failure = false; message = ""
+        defer { sendPhase = nil; busy = false }
         do {
+            let receiver = try await waitForReceiver(target)
+            sendPhase = .sending
             let payload = try UploadPayload.prepare(items, directory: directory, asBatch: source == .burst || source == .library)
             defer { if payload.temporary { try? FileManager.default.removeItem(at: payload.file) } }
-            let result = try await upload(target, payload, requestId)
+            try Task.checkCancellation()
+            let result = try await upload(receiver, payload, requestId)
             guard result.status == "copied" else {
                 let receiverDetail = Bundle.main.preferredLocalizations.first == "zh-Hans" ? result.error : nil
                 throw BridgeError.message(receiverDetail ?? String(localized: "The computer hasn’t copied the items. Keep them and try again."))
@@ -259,5 +371,5 @@ struct TransferDraft: Identifiable {
             return false
         }
     }
-    func cleanup() { discovery.stop(); if let directory { try? FileManager.default.removeItem(at: directory) } }
+    func cleanup() { stopDiscovery(); if let directory { try? FileManager.default.removeItem(at: directory) } }
 }

@@ -18,6 +18,10 @@ final class TransportTests: XCTestCase {
                                    fingerprint: device.fingerprint, token: "expired-pairing-token")
         let rejected = await PinnedClient(device: expired).checkConnection()
         XCTAssertFalse(rejected)
+        do {
+            _ = try await PinnedClient(device: expired).authenticatedAddress()
+            XCTFail("A rejected pairing must not enter the reconnect loop")
+        } catch BridgeError.receiver(status: 401, message: _) {}
         var moved = device
         moved.port = fixture.legacyPort
         let legacyAddress = await PinnedClient(device: moved).verifiedAddress()

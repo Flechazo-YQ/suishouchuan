@@ -217,3 +217,8 @@
 "Working…" = "正在处理…";
 "Your batch stays here while you use Photos or Screen Capture." = "可切换相册或截屏 · 这组照片会保留";
 "Your items are still being prepared. Try again shortly." = "素材仍在处理中，请稍后再试";
+"Wi-Fi not connected" = "未连接 Wi-Fi";
+"Computer not connected" = "未连接上电脑";
+"Sending…" = "正在发送…";
+"Open Control Center and join the same Wi-Fi as your computer. Sending will start automatically when the computer is reachable." = "打开控制中心，连接与电脑相同的 Wi-Fi。连上电脑后将自动发送。";
+"Use the same Wi-Fi, open CtrlV or CommandV on your computer, and allow Local Network access. Sending will start automatically when the computer is reachable." = "请确认手机和电脑连接同一 Wi-Fi，电脑已打开 CtrlV 或 CommandV，且手机已允许访问本地网络。连上电脑后将自动发送。";

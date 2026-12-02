@@ -20,31 +20,52 @@ final class PinnedClient: NSObject, URLSessionDelegate, URLSessionTaskDelegate {
     }
 
     func verifiedAddress() async -> String? {
+        try? await authenticatedAddress()
+    }
+
+    func authenticatedAddress() async throws -> String? {
         guard let token, !token.isEmpty else { return nil }
         do {
             return try await withMediaDeadline(seconds: 8, timeout: .message(String(localized: "Checking connection timed out."))) {
-                await withTaskGroup(of: String?.self) { group in
+                try await withThrowingTaskGroup(of: String?.self) { group in
                     for address in Set(self.addresses.filter(isPrivateAddress)) {
-                        group.addTask { await self.probe(address) }
+                        group.addTask { try await self.probe(address) }
                     }
-                    for await result in group {
-                        if let result { group.cancelAll(); return result }
+                    var rejectedPairing: Error?
+                    while let result = await group.nextResult() {
+                        switch result {
+                        case let .success(address?):
+                            group.cancelAll()
+                            return address
+                        case .success(nil):
+                            break
+                        case let .failure(error):
+                            rejectedPairing = error
+                        }
                     }
+                    if let rejectedPairing { throw rejectedPairing }
                     return nil
                 }
             }
-        } catch { return nil }
+        } catch BridgeError.message {
+            return nil
+        }
     }
 
-    private func probe(_ address: String) async -> String? {
+    private func probe(_ address: String) async throws -> String? {
         do {
-            _ = try await request(route: "/v1/presence", method: "GET", timeout: 3, onlyAddress: address)
+            do {
+                _ = try await request(route: "/v1/presence", method: "GET", timeout: 3, onlyAddress: address)
+            } catch BridgeError.receiver(status: 404, message: _) {
+                // Legacy receivers authenticate before looking up the transfer. A missing record is expected.
+                _ = try await request(route: Self.legacyProbe, method: "GET", timeout: 3, onlyAddress: address)
+            }
             return address
-        } catch BridgeError.receiver(status: 404, message: _) {
-            // Legacy receivers authenticate before looking up the transfer. A missing record is expected.
-            guard (try? await request(route: Self.legacyProbe, method: "GET", timeout: 3, onlyAddress: address)) != nil else { return nil }
-            return address
-        } catch { return nil }
+        } catch let BridgeError.receiver(status, message) where status == 401 {
+            throw BridgeError.receiver(status: status, message: message)
+        } catch {
+            return nil
+        }
     }
 
     func pair(_ invitation: Invitation, clientId: String, name: String) async throws -> PairedDevice {
@@ -90,6 +111,9 @@ final class PinnedClient: NSObject, URLSessionDelegate, URLSessionTaskDelegate {
         config.timeoutIntervalForResource = 150
         config.urlCache = nil
         config.httpCookieStorage = nil
+        #if os(iOS)
+        config.allowsCellularAccess = false
+        #endif
         let session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
         defer { session.invalidateAndCancel() }
         var lastError: Error?
