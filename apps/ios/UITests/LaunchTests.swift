@@ -1,6 +1,43 @@
 import XCTest
 
 final class LaunchTests: XCTestCase {
+    func testStoreArtwork() {
+        continueAfterFailure = false
+        for (language, region, name) in [("zh-Hans", "zh_CN", "zh-Hans"), ("en", "en_US", "en-US")] {
+            let chinese = language == "zh-Hans"
+            let app = launch(["--ui-camera", "--store-artwork"], language: language, locale: region)
+            let burst = app.buttons[chinese ? "连拍" : "Burst"]
+            XCTAssertTrue(burst.waitForExistence(timeout: 20))
+            burst.tap()
+            let shutter = app.buttons[chinese ? "连拍：拍摄一张并继续取景" : "Burst shutter"]
+            XCTAssertTrue(shutter.waitForExistence(timeout: 5))
+            shutter.tap(); shutter.tap()
+            XCTAssertTrue(app.buttons[chinese ? "查看 2 张" : "Review (2)"].waitForExistence(timeout: 6))
+            attach(app, "\(name)_01-camera")
+
+            app.buttons[chinese ? "相册" : "Photos"].tap()
+            sleep(3)
+            let picker = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            picker.name = "\(name)_02-photos"; picker.lifetime = .keepAlways; add(picker)
+            let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消", "Close", "关闭"])).firstMatch
+            if close.exists && close.isHittable { close.tap() }
+            else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.09, dy: 0.11)).tap() }
+            if !app.buttons[chinese ? "截屏 / 录屏" : "Screen Capture"].isHittable {
+                app.terminate()
+                _ = launch(["--ui-camera", "--store-artwork"], language: language, locale: region)
+            }
+            let capture = app.buttons[chinese ? "截屏 / 录屏" : "Screen Capture"]
+            XCTAssertTrue(capture.waitForExistence(timeout: 6))
+            capture.tap()
+            let start = app.buttons[chinese ? "开始屏幕采集" : "Start Screen Capture"]
+            XCTAssertTrue(start.waitForExistence(timeout: 5))
+            start.tap()
+            XCTAssertTrue(app.buttons[chinese ? "停止采集" : "End Capture"].waitForExistence(timeout: 6))
+            attach(app, "\(name)_03-screenshots")
+            app.terminate()
+        }
+    }
+
     func testLaunchAndPairingScreen() {
         let app = launch()
         XCTAssertTrue(app.buttons["连接电脑"].waitForExistence(timeout: 15))

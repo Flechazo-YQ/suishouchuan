@@ -52,7 +52,7 @@ jobs:
           PY
       - name: Build and test on iPhone simulator
         if: github.event_name != 'workflow_dispatch' || !inputs.upload
-        run: bash scripts/ios-test.sh
+        run: bash scripts/ios-store-artwork.sh
       - name: Archive and upload
         if: github.event_name == 'workflow_dispatch' && inputs.upload
         env:

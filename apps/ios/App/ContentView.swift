@@ -36,6 +36,13 @@ struct ContentView: View {
         return false
         #endif
     }
+    private var storeArtwork: Bool {
+        ProcessInfo.processInfo.arguments.contains("--store-artwork")
+    }
+    private func storePhoto(_ index: Int) -> UIImage? {
+        guard storeArtwork, let url = Bundle.main.url(forResource: "scenic-\(index)", withExtension: "jpg") else { return nil }
+        return UIImage(contentsOfFile: url.path)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -57,7 +64,7 @@ struct ContentView: View {
                 showLibrary = false
                 guard !providers.isEmpty else { return }
                 Task {
-                    await model.importProviders(providers, separately: true, autoSend: true, limit: selectionLimit)
+                    await model.importProviders(providers, separately: true, autoSend: !storeArtwork, limit: selectionLimit)
                     syncDraftPresentation()
                 }
             }
@@ -93,7 +100,8 @@ struct ContentView: View {
             if #available(iOS 27.0, *) { ScreenCaptureSession.shared.dismissOrphanedActivities() }
             model.switchCapture(burst: false)
             camera.captured = { file, video in importCapture(file, video: video) }
-            if scenePhase == .active { model.startConnectionMonitoring(); model.startDiscovery() }
+            if storeArtwork { model.useStoreArtworkComputer() }
+            else if scenePhase == .active { model.startConnectionMonitoring(); model.startDiscovery() }
             if !testCamera { camera.start() }
         }
         .onDisappear { camera.stop(); camera.captured = nil; model.stopDiscovery(); model.stopConnectionMonitoring() }
@@ -106,6 +114,7 @@ struct ContentView: View {
         }
         .onChange(of: camera.error) { value in if !value.isEmpty { model.report(BridgeError.message(value)) } }
         .onChange(of: scenePhase) { phase in
+            guard !storeArtwork else { return }
             if phase == .active {
                 do { try model.reload() } catch { model.report(error) }
                 model.startConnectionMonitoring(); model.startDiscovery()
@@ -170,6 +179,12 @@ struct ContentView: View {
                     }.tabViewStyle(.page(indexDisplayMode: .never))
                 } else {
                     if camera.authorized && !testCamera { CameraPreview(session: camera.session) }
+                    if let photo = storePhoto(1) {
+                        Image(uiImage: photo)
+                            .resizable().scaledToFill()
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                            .clipped().accessibilityHidden(true)
+                    }
                     if camera.authorized || testCamera { CameraGrid() }
                     else { permissionView }
                     Color.white.opacity(captureFlash ? 0.55 : 0).allowsHitTesting(false)
@@ -407,7 +422,7 @@ struct ContentView: View {
         if testCamera {
             guard let directory = model.directory else { return }
             do {
-                let image = UIGraphicsImageRenderer(size: CGSize(width: 320, height: 480)).image { context in
+                let image = storePhoto(model.items.count % 4 + 1) ?? UIGraphicsImageRenderer(size: CGSize(width: 320, height: 480)).image { context in
                     UIColor(red: 0.2, green: 0.3, blue: 0.15, alpha: 1).setFill(); context.fill(CGRect(x: 0, y: 0, width: 320, height: 480))
                     ("UI \(model.items.count + 1)" as NSString).draw(at: CGPoint(x: 30, y: 150), withAttributes: [.font: UIFont.systemFont(ofSize: 54), .foregroundColor: UIColor.white])
                 }

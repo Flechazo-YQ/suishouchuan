@@ -105,7 +105,7 @@ import ActivityKit
     @Published private(set) var ending = false
     @Published private(set) var recording = false
     let starting = false, pendingShot = false
-    let files: [URL] = []
+    @Published private(set) var files: [URL] = []
     let seconds = 0
     let isVideo = false
     private let saveWatchdog = RecordingSaveWatchdog()
@@ -117,6 +117,12 @@ import ActivityKit
     func presentPicker(limit: Int) {
         batchLimit = CaptureBatch.limit(limit)
         #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("--store-artwork") {
+            active = true
+            files = [2, 3].compactMap { Bundle.main.url(forResource: "scenic-\($0)", withExtension: "jpg") }
+            try? liveActivity.start(.init(count: files.count, recording: false, pending: false, message: ""))
+            return
+        }
         if ProcessInfo.processInfo.arguments.contains("--ui-stalled-recording") {
             active = true
             // The first attempt exercises the cancel button even when UI automation runs slowly.

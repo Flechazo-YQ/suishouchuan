@@ -70,6 +70,12 @@ struct TransferDraft: Identifiable {
     func startDiscovery() { discovery.start() }
     func stopDiscovery() { discovery.stop() }
     func connection(for id: String) -> ComputerConnection { connections[id] ?? .checking }
+    func useStoreArtworkComputer() {
+        let demo = PairedDevice(id: "store-example", name: "MacBook Air", addresses: [], port: 0, fingerprint: "", token: "")
+        devices = [demo]
+        selectedId = demo.id
+        connections[demo.id] = .connected
+    }
     func startConnectionMonitoring() {
         stopConnectionMonitoring()
         if let target { checkConnection(target, entering: true) }
