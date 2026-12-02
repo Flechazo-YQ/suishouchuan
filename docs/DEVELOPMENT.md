@@ -19,7 +19,7 @@
 | `POST /v1/pair` | 一次性配对 |
 | `POST /v1/images` | 单图上传 |
 | `POST /v1/videos` | MP4上传 |
-| `POST /v1/batches` | 图集上传。0.4.10 支持最多 10 张，新接收端预发行版支持最多 99 张 |
+| `POST /v1/batches` | 图集上传。Windows 0.4.10 每组最多 10 张，0.4.13 每组最多 99 张 |
 | `GET /v1/capabilities` | 查询接收端允许的图集上限 |
 | `GET /v1/transfers/{id}` | 查询本人设备的接收/复制状态 |
 
@@ -27,12 +27,12 @@
 
 ## 本机构建
 
-环境：Node.js22+、JDK21、Android SDK37/Build Tools37.0.0/NDK27.1、ffprobe8+。依赖版本以lockfile为准。当前发布为Windows x64、Android arm64，Android API26+；HEIC转换依赖API28+和设备解码能力，真实HEIC全链路未完成验收。
+环境：Node.js22+、JDK21、Android SDK37/Build Tools37.0.0/NDK27.1。构建 Windows 视频工具需要 WSL 或 Linux，其中应安装 MinGW-w64 x86_64 的 C 编译器、make、curl、tar 和 xz。依赖版本以 lockfile 为准。当前安装包面向 Windows x64、Android arm64，Android 支持 API 26+。HEIC 转换依赖 API 28+ 和设备解码能力。
 
 ```powershell
 npm --prefix apps/desktop ci
 npm --prefix apps/mobile ci
-& ./scripts/prepare-media-tools.ps1 -FfprobePath 'D:\Tools\ffmpeg\bin\ffprobe.exe'
+& ./scripts/prepare-media-tools.ps1
 npm test
 npm --prefix apps/mobile run typecheck
 & ./scripts/build-android.ps1 -SdkRoot 'D:\Android\sdk' -JavaRoot 'C:\Path\To\jdk-21'
@@ -67,4 +67,4 @@ Windows CtrlV 安装到 `%LOCALAPPDATA%\Programs\ImageBridge`，配置和媒体�
 
 公开源码以0.4.8已验收代码作为首次基线，早期演进见[CHANGELOG](../CHANGELOG.md)。本机配对配置、签名私钥、私人截图和包含设备信息的调试验收记录不随仓库发布。GitHub首次发布时间与各版本的本地开发日期分别记录，不补造早期发布记录。
 
-FFmpeg的构建来源和GPLv3许可证保留在`apps/desktop/resources/FFmpeg-README.txt`、`FFmpeg-LICENSE.txt`，也随安装包提供；程序通过独立ffprobe进程读取媒体信息。其他依赖保留各自授权和声明。
+Windows 通过独立的 ffprobe 进程读取手机 MP4 的时长、尺寸和方向。0.4.13 使用 FFmpeg 8.1.3 源码构建，只启用本地 MP4 探测所需的组件。对应源码 `ffmpeg-8.1.3.tar.xz` 随 Windows 版本提供。在 Linux 或 WSL 中运行 `bash apps/desktop/build-ffprobe.sh /path/to/ffmpeg-8.1.3.tar.xz` 即可重新构建。脚本也支持无参数下载同一份源码并校验 SHA-256。安装目录的 `resources/FFmpeg-README.txt` 和 `resources/FFmpeg-LICENSE.txt` 含构建说明和 LGPL 2.1 许可证。

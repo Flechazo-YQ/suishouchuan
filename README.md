@@ -19,7 +19,7 @@
 | --- | --- | --- | --- |
 | iPhone | CommandC | 1.1 | [App Store](https://apps.apple.com/cn/app/commandc/id6835768173) |
 | Android arm64 | CtrlC | 1.0.0 | [下载 APK](https://github.com/Flechazo-YQ/suishouchuan/releases/download/android-v1.0.0/CtrlC-1.0.0-android-arm64.apk) |
-| Windows x64 | CtrlV | 0.4.10 | [下载 EXE](https://github.com/Flechazo-YQ/suishouchuan/releases/download/v0.4.10/CtrlV-Setup-0.4.10.exe) |
+| Windows x64 | CtrlV | 0.4.13 | [下载 EXE](https://github.com/Flechazo-YQ/suishouchuan/releases/download/windows-v0.4.13/CtrlV-Setup-0.4.13.exe) |
 
 [图文使用指南](docs/USER-GUIDE.md) · [iPhone 操作说明](docs/IOS.md) · [开发与构建](docs/DEVELOPMENT.md)
 
@@ -40,6 +40,8 @@
 ### 1. 安装 CtrlV 和 CtrlC
 
 在[下载表](#下载与版本)中，Windows 电脑选「下载 EXE」，Android 手机选「下载 APK」。手机浏览器首次安装 APK 时，按系统提示允许该来源安装。
+
+电脑已经装好 CtrlV 时，也可以点「配对手机」→「手机还没安装？查看 APK 下载地址」，用同一局域网内的手机打开该地址，直接从电脑下载 CtrlC。
 
 电脑安装完成后打开「CtrlV」，保持托盘运行；Android 手机安装完成后打开「CtrlC」，按提示允许相机权限。让两端连接到可互通的局域网，例如连接同一个家庭 Wi-Fi。电脑端应显示绿色的「正在接收」。
 

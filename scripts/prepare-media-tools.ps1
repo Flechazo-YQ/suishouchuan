@@ -1,6 +1,14 @@
-param([string]$FfprobePath = (Get-Command ffprobe -ErrorAction Stop).Source)
+param([string]$FfprobePath)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+if (!$FfprobePath) {
+    Push-Location -LiteralPath $root
+    try {
+        & wsl.exe --exec bash apps/desktop/build-ffprobe.sh
+        if ($LASTEXITCODE -ne 0) { throw 'Building ffprobe failed. The WSL distribution needs make, curl, xz and x86_64-w64-mingw32-gcc.' }
+    } finally { Pop-Location }
+    return
+}
 $destination = Join-Path $root 'apps\desktop\resources'
 $version = & $FfprobePath -version | Select-Object -First 1
 if ($version -notmatch 'ffprobe version (\d+)' -or [int]$Matches[1] -lt 8) { throw 'ffprobe 8 or newer is required.' }

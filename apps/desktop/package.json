@@ -38,6 +38,10 @@
   "build": {
     "appId": "cn.local.imagebridge",
     "productName": "CtrlV",
+    "extraMetadata": {
+      "version": "0.4.13"
+    },
+    "compression": "maximum",
     "directories": {
       "output": "../../release/windows"
     },
