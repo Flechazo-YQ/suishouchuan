@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f5ef">
+  <title>电脑接收端下载 · CommandC</title>
+  <meta name="description" content="下载 Windows 版 CtrlV 或 Mac 版 CommandV，扫描配对码，把手机照片、截图和视频发送到电脑。">
+  <link rel="icon" href="icon.png">
+  <script>
+    function setLanguage(value) {
+      const english = value === 'en';
+      document.documentElement.lang = english ? 'en' : 'zh-CN';
+      document.title = english ? 'Download the desktop receiver · CommandC' : '电脑接收端下载 · CommandC';
+    }
+    const chosen = new URLSearchParams(location.search).get('lang');
+    setLanguage(chosen || (navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en'));
+  </script>
+  <style>
+    * { box-sizing: border-box }
+    :root { color-scheme: light; --ink:#18251c; --muted:#515d54; --line:#cbd2c8; --paper:#f5f5ef; --green:#225e38 }
+    body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.6 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif }
+    html[lang="en"] .zh,html[lang="zh-CN"] .en { display:none }
+    .shell { width:min(100% - 40px,900px); margin:0 auto }
+    header { display:flex; justify-content:space-between; align-items:center; padding:24px 0; border-bottom:1px solid var(--line) }
+    .brand { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:700; letter-spacing:-.035em }
+    .brand img { height:34px; width:34px; border-radius:9px }
+    nav { display:flex; gap:10px; align-items:center; font-size:14px }
+    a { color:var(--green); text-underline-offset:3px }
+    a:focus-visible { outline:3px solid #257f45; outline-offset:4px }
+    nav a[aria-current="true"] { color:var(--ink); font-weight:700; text-decoration:none }
+    .intro { margin:48px 0 28px }
+    h1,h2,p { margin:0 }
+    h1 { font-size:clamp(32px,5.25vw,55px); line-height:1.12; letter-spacing:-.045em; max-width:18em; text-wrap:balance }
+    .intro p { color:var(--muted); margin-top:14px; max-width:640px; font-size:17px }
+    .phone-note { display:none; margin:-8px 0 22px; border-inline-start:3px solid var(--green); padding-inline-start:12px }
+    html.mobile .phone-note { display:block }
+    .platforms { display:grid; grid-template-columns:1fr 1.16fr; gap:14px }
+    .platform { display:flex; flex-direction:column; align-items:flex-start; padding:26px; border-radius:22px; border:1px solid var(--line); background:#fff }
+    .platform.w { background:#e9eee5 }
+    .shortcut { display:inline-flex; gap:4px; margin-bottom:24px; color:var(--green) }
+    kbd { min-width:30px; line-height:29px; text-align:center; padding:0 7px; border:1px solid #9fae9d; border-bottom-width:3px; border-radius:7px; font:600 15px/29px ui-monospace,monospace }
+    h2 { font-size:26px; line-height:1.22; letter-spacing:-.035em }
+    .meta { color:var(--muted); margin:3px 0 17px; font-size:14px }
+    .buttons { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px }
+    .download { display:inline-flex; align-items:center; min-height:44px; justify-content:center; text-align:center; padding:9px 16px; background:var(--green); color:white; border:1px solid var(--green); border-radius:12px; font-size:15px; line-height:1.35; font-weight:650; text-decoration:none }
+    .download:hover { background:#18482a }
+    .light { color:var(--green); background:white }
+    .light:hover { background:#eff4ed }
+    .how { color:var(--muted); font-size:14px }
+    details { margin-top:10px; font-size:14px; color:var(--muted) }
+    summary { cursor:pointer; color:var(--green); font-weight:600 }
+    details p { padding-top:6px }
+    .pair { margin:32px 0 42px; padding:24px 0 0; border-top:1px solid var(--line) }
+    .pair h2 { font-size:21px }
+    .pair ol { margin:12px 0 0; padding-inline-start:24px }
+    .pair li { padding-inline-start:4px; margin-top:5px }
+    @media(max-width:700px) { .shell { width: min(100% - 32px,540px) } .platforms { grid-template-columns:1fr } .intro { margin:30px 0 22px } .platform {padding:20px} .shortcut {margin-bottom:13px} header {padding:15px 0} }
+  </style>
+</head>
+<body><div class="shell">
+  <header>
+    <div class="brand"><img src="icon.png" alt="" width="34" height="34">CommandC</div>
+    <nav aria-label="Language / 语言"><a href="?lang=zh" lang="zh-CN">中文</a><span aria-hidden="true">/</span><a href="?lang=en" lang="en">English</a></nav>
+  </header>
+  <main>
+    <div class="intro">
+      <h1><span class="zh">在电脑上安装接收端</span><span class="en">Install the desktop receiver</span></h1>
+      <p><span class="zh">选你的电脑系统下载。装好后，用手机扫一次码，就能把照片、截图和视频发到电脑剪贴板。</span><span class="en">Download the app for your computer, then scan its pairing code with your phone to send photos, screenshots and videos to your desktop clipboard.</span></p>
+    </div>
+    <p class="phone-note"><span class="zh">正在用手机浏览？把这个页面的链接发到电脑，在电脑浏览器里打开。</span><span class="en">On your phone? Send this page’s link to your computer and open it in a desktop browser.</span></p>
+    <div class="platforms">
+      <section class="platform w">
+        <div class="shortcut" aria-hidden="true"><kbd>Ctrl</kbd><kbd>V</kbd></div>
+        <h2>Windows</h2><p class="meta">CtrlV 1.0.0 · Windows x64</p>
+        <div class="buttons"><a class="download" href="https://github.com/Flechazo-YQ/suishouchuan/releases/download/windows-v1.0.0/CtrlV-Setup-1.0.0.exe"><span class="zh">下载 Windows 安装程序</span><span class="en">Download for Windows</span></a></div>
+        <p class="how"><span class="zh">下载完成后，双击 EXE 安装程序，按提示安装并打开 CtrlV。</span><span class="en">Double-click the downloaded EXE, follow the installer, then open CtrlV.</span></p>
+      </section>
+      <section class="platform">
+        <div class="shortcut" aria-hidden="true"><kbd>⌘</kbd><kbd>V</kbd></div>
+        <h2>Mac</h2><p class="meta">CommandV 1.0.0 · macOS 13+</p>
+        <div class="buttons">
+          <a class="download" href="https://github.com/Flechazo-YQ/suishouchuan/releases/download/commandv-macos-v1.0.0/CommandV-1.0.0-macOS-arm64.zip"><span class="zh">下载 Apple 芯片版</span><span class="en">Apple silicon ZIP</span></a>
+          <a class="download light" href="https://github.com/Flechazo-YQ/suishouchuan/releases/download/commandv-macos-v1.0.0/CommandV-1.0.0-macOS-x64.zip"><span class="zh">下载 Intel 版</span><span class="en">Intel ZIP</span></a>
+        </div>
+        <p class="how"><span class="zh">双击 ZIP 解压，将 CommandV 拖进「应用程序」，然后打开。</span><span class="en">Double-click the ZIP to unzip it, drag CommandV into Applications, then open it.</span></p>
+        <details><summary><span class="zh">怎么选芯片版本？</span><span class="en">Which chip does my Mac have?</span></summary><p><span class="zh">点左上角苹果菜单 →「关于本机」。显示 Apple M 系列芯片，选 Apple 芯片版。显示 Intel 处理器，选 Intel 版。</span><span class="en">Open the Apple menu → About This Mac. Choose Apple silicon for an Apple M-series chip, or Intel for an Intel processor.</span></p></details>
+        <details><summary><span class="zh">首次打开遇到开发者提示？</span><span class="en">Seeing a developer warning?</span></summary><p><span class="zh">当前 Mac 版尚未经过 Apple 公证。如果你已确认下载来源并决定使用，在尝试打开后前往「系统设置 → 隐私与安全性」，找到 CommandV，点「仍要打开」。</span><span class="en">This Mac release has not been notarized by Apple. If you trust the download and choose to run it, try opening CommandV, then go to System Settings → Privacy &amp; Security and choose Open Anyway for CommandV.</span></p></details>
+      </section>
+    </div>
+    <section class="pair"><h2><span class="zh">安装后，和手机配对</span><span class="en">Pair your phone</span></h2><ol>
+      <li><span class="zh">手机和电脑连到同一个局域网。电脑也可以用网线接同一路由器。</span><span class="en">Connect your phone and computer to the same local network. Your computer can also use Ethernet on the same router.</span></li>
+      <li><span class="zh">在电脑接收端点「配对手机」，显示二维码。</span><span class="en">Open the desktop receiver and select Pair Phone to display its QR code.</span></li>
+      <li><span class="zh">在手机 App 里打开配对页面，扫描电脑上的二维码，并确认配对。</span><span class="en">Open pairing in the mobile app, scan the code on your computer, and confirm.</span></li>
+    </ol></section>
+  </main>
+  <script>
+    document.querySelector(document.documentElement.lang === 'en' ? 'nav a[lang="en"]' : 'nav a[lang="zh-CN"]').setAttribute('aria-current','true');
+    if (/iPhone|iPod|iPad|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+      document.documentElement.classList.add('mobile');
+    }
+  </script>
+</div></body>
+</html>
