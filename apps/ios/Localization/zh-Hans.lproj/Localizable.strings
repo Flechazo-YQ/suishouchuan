@@ -222,3 +222,12 @@
 "Sending…" = "正在发送…";
 "Open Control Center and join the same Wi-Fi as your computer. Sending will start automatically when the computer is reachable." = "打开控制中心，连接与电脑相同的 Wi-Fi。连上电脑后将自动发送。";
 "Use the same Wi-Fi, open CtrlV or CommandV on your computer, and allow Local Network access. Sending will start automatically when the computer is reachable." = "请确认手机和电脑连接同一 Wi-Fi，电脑已打开 CtrlV 或 CommandV，且手机已允许访问本地网络。连上电脑后将自动发送。";
+"Not Now" = "稍后";
+"Set up your computer" = "在电脑上安装接收端";
+"Send this link to your computer to install CtrlV for Windows or CommandV for Mac." = "把下载链接发到电脑，在 Windows 安装 CtrlV，或在 Mac 安装 CommandV，即可接收 iPhone 发来的素材。";
+"On your computer, select “＋ 配对手机” (Pair Phone). Then scan its QR code with CommandC." = "安装后，在电脑端点击「＋ 配对手机」，再用 CommandC 扫描二维码。";
+"Share Download Link" = "分享下载链接";
+"Copy Download Link" = "复制下载链接";
+"Link Copied" = "链接已复制";
+"Already installed? Pair computer" = "已安装，去配对电脑";
+"Get the Computer App" = "下载电脑接收端";

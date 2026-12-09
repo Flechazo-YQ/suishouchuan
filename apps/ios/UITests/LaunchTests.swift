@@ -1,6 +1,27 @@
 import XCTest
 
 final class LaunchTests: XCTestCase {
+    func testDesktopSetupIsShownOnceAndAvailableFromPairing() {
+        var app = launch(["--ui-camera"], language: "en", locale: "en_US", desktopSetupSeen: false)
+        XCTAssertTrue(app.staticTexts["Set up your computer"].waitForExistence(timeout: 10))
+        app.buttons["Copy Download Link"].tap()
+        XCTAssertTrue(app.buttons["Link Copied"].exists)
+        attach(app, "CommandC desktop installation prompt")
+        app.buttons["Not Now"].tap()
+        XCTAssertTrue(app.buttons["Pair Computer"].isHittable)
+
+        app.terminate()
+        app = launch(["--ui-camera"], language: "zh-Hans", locale: "zh_CN", desktopSetupSeen: nil)
+        XCTAssertTrue(app.buttons["配对电脑"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["在电脑上安装接收端"].exists)
+        app.buttons["配对电脑"].tap()
+        app.buttons["下载电脑接收端"].tap()
+        XCTAssertTrue(app.staticTexts["在电脑上安装接收端"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["分享下载链接"].isHittable)
+        app.buttons["已安装，去配对电脑"].tap()
+        XCTAssertTrue(app.buttons["扫描配对二维码"].isHittable)
+    }
+
     func testLaunchAndPairingScreen() {
         let app = launch()
         XCTAssertTrue(app.buttons["连接电脑"].waitForExistence(timeout: 15))
@@ -239,9 +260,10 @@ final class LaunchTests: XCTestCase {
         }
     }
 
-    private func launch(_ arguments: [String] = [], language: String = "zh-Hans", locale: String = "zh_CN") -> XCUIApplication {
+    private func launch(_ arguments: [String] = [], language: String = "zh-Hans", locale: String = "zh_CN", desktopSetupSeen: Bool? = true) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", locale] + arguments
+        if let desktopSetupSeen { app.launchArguments += ["-hasSeenDesktopSetup", desktopSetupSeen ? "YES" : "NO"] }
         app.launch()
         return app
     }

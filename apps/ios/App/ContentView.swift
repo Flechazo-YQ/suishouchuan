@@ -8,6 +8,8 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("captureBatchLimit") private var captureBatchLimit = CaptureBatch.defaultLimit
+    @AppStorage("hasSeenDesktopSetup") private var hasSeenDesktopSetup = false
+    @State private var showDesktopSetup = false
     @State private var burst = false
     @State private var reviewing = false
     @State private var reviewIndex = 0
@@ -28,7 +30,7 @@ struct ContentView: View {
     @State private var sendTask: Task<Void, Never>?
     private var locked: Bool { model.busy || camera.capturing || camera.recording || camera.finishing }
     private var group: Bool { model.source == .burst || model.source == .library }
-    private var cameraVisible: Bool { scenePhase == .active && !reviewing && !showDevices && !showScanner && !scannerPending && !showLibrary && !showScreenTools && !testCamera }
+    private var cameraVisible: Bool { scenePhase == .active && !showDesktopSetup && !reviewing && !showDevices && !showScanner && !scannerPending && !showLibrary && !showScreenTools && !testCamera }
     private var testCamera: Bool {
         #if DEBUG
         return ProcessInfo.processInfo.arguments.contains("--ui-camera")
@@ -47,6 +49,9 @@ struct ContentView: View {
         }
         .background(Color(red: 0.02, green: 0.02, blue: 0.02).ignoresSafeArea())
         .foregroundColor(.white).preferredColorScheme(.dark).tint(cameraAccent)
+        .accessibilityHidden(showDesktopSetup)
+        .disabled(showDesktopSetup)
+        .overlay { if showDesktopSetup && !showDevices { desktopSetupPrompt } }
         .sheet(isPresented: $showDevices, onDismiss: afterDevices) { deviceSheet }
         .sheet(isPresented: $showScanner, onDismiss: completePairingPresentation) {
             NavigationView { QRScanner { queuePairing($0) }.navigationTitle("Scan Computer QR Code").toolbar { Button("Cancel") { showScanner = false } } }
@@ -85,6 +90,7 @@ struct ContentView: View {
             Button("Discard", role: .destructive) { model.clear(); model.restoreLastDraft(); syncDraftPresentation() }
         } message: { Text("This removes the draft copies. Your originals stay in Photos.") }
         .onOpenURL { url in
+            showDesktopSetup = false
             if url.scheme == "imagebridge", url.host == "screen" {
                 if #available(iOS 27.0, *), url.path == "/review" { ScreenCaptureSession.shared.prepareReview() }
                 showScreenTools = true
@@ -94,8 +100,7 @@ struct ContentView: View {
             if #available(iOS 27.0, *) { ScreenCaptureSession.shared.dismissOrphanedActivities() }
             model.switchCapture(burst: false)
             camera.captured = { file, video in importCapture(file, video: video) }
-            if scenePhase == .active { model.startConnectionMonitoring(); model.startDiscovery() }
-            if !testCamera { camera.start() }
+            if scenePhase == .active { activate() }
         }
         .onDisappear { camera.stop(); camera.captured = nil; model.stopDiscovery(); model.stopConnectionMonitoring() }
         .onChange(of: burst) { value in model.switchCapture(burst: value) }
@@ -108,11 +113,29 @@ struct ContentView: View {
         .onChange(of: camera.error) { value in if !value.isEmpty { model.report(BridgeError.message(value)) } }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
-                do { try model.reload() } catch { model.report(error) }
-                model.startConnectionMonitoring(); model.startDiscovery()
-                if cameraVisible { camera.start() }
+                activate()
             } else { camera.stop(); model.stopDiscovery(); model.stopConnectionMonitoring() }
         }
+    }
+
+    private func activate() {
+        do {
+            try model.reload()
+            if !hasSeenDesktopSetup && !showScreenTools && !confirmPair {
+                hasSeenDesktopSetup = true
+                showDesktopSetup = model.devices.isEmpty
+            }
+        } catch { model.report(error) }
+        model.startConnectionMonitoring()
+        if !model.devices.isEmpty { model.startDiscovery() }
+        if cameraVisible { camera.start() }
+    }
+
+    private var desktopSetupPrompt: some View {
+        DesktopSetupPrompt(dismiss: { showDesktopSetup = false }, pair: {
+            showDesktopSetup = false
+            showDevices = true
+        })
     }
 
     private var topBar: some View {
@@ -335,6 +358,7 @@ struct ContentView: View {
                     TextField("Or paste the pairing link", text: $pairingText)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     Button("Use Pairing Link") { queuePairing(pairingText) }.disabled(pairingText.isEmpty)
+                    Button("Get the Computer App") { showDesktopSetup = true }
                 }
                 Section {
                     Button("Open Permission Settings", action: openSettings)
@@ -343,6 +367,10 @@ struct ContentView: View {
                 }
             }.navigationTitle("Connect Computer").toolbar { Button("Done") { showDevices = false } }.disabled(model.busy)
         }.preferredColorScheme(.dark)
+            .accessibilityHidden(showDesktopSetup)
+            .disabled(showDesktopSetup)
+            .overlay { if showDesktopSetup { desktopSetupPrompt } }
+            .interactiveDismissDisabled(showDesktopSetup)
     }
     private var screenTools: some View {
         NavigationView {

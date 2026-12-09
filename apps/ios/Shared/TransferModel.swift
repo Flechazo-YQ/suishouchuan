@@ -206,7 +206,7 @@ struct TransferDraft: Identifiable {
         defer { busy = false }
         do {
             let device = try await PinnedClient(invitation: invitation).pair(invitation, clientId: store.clientId(), name: "CommandC iPhone")
-            try store.save(device); try reload(); discovery.start(); message = String(localized: "Paired with “\(device.name)”")
+            try store.save(device); try reload(); startDiscovery(); message = String(localized: "Paired with “\(device.name)”")
             connections[device.id] = .connected
         } catch { report(error) }
     }
