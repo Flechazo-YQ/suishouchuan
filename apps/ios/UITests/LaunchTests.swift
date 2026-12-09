@@ -8,7 +8,11 @@ final class LaunchTests: XCTestCase {
         XCTAssertTrue(app.buttons["Link Copied"].exists)
         attach(app, "CommandC desktop installation prompt")
         app.buttons["Not Now"].tap()
-        XCTAssertTrue(app.buttons["Pair Computer"].isHittable)
+        let connect = app.buttons["Connect Computer"]
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND hittable == true"), object: connect)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 8), .completed)
+        connect.tap()
+        XCTAssertTrue(app.navigationBars["Connect Computer"].waitForExistence(timeout: 5))
 
         app.terminate()
         app = launch(["--ui-camera"], language: "zh-Hans", locale: "zh_CN", desktopSetupSeen: nil)

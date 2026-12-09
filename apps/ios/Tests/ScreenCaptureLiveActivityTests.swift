@@ -32,7 +32,8 @@ final class ScreenCaptureLiveActivityTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(600))
         }
 
-        await fulfillment(of: [delivered], timeout: 5)
+        // ActivityKit delivers these updates asynchronously through the simulator's system service.
+        await fulfillment(of: [delivered], timeout: 20)
         recorder.cancel()
         let recorded = await recorder.value
         XCTAssertEqual(recorded, ["paper:0", "count:1", "paper:1", "count:2", "paper:2", "count:3"])
